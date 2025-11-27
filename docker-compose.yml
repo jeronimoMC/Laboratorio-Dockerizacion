@@ -1,0 +1,48 @@
+services:
+  # Servicio MySQL
+  mysql-db:
+    image: mysql:8.0
+    container_name: mysql-videojuegos
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: videojuegos_db
+      MYSQL_USER: videojuegos_user
+      MYSQL_PASSWORD: videojuegos_pass
+    ports:
+      - "3307:3306"  # Puerto externo 3307 para evitar conflicto con MySQL local
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - videojuegos-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Servicio Spring Boot
+  spring-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: spring-videojuegos
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      mysql-db:
+        condition: service_healthy
+    networks:
+      - videojuegos-network
+
+volumes:
+  mysql_data:
+    driver: local
+
+networks:
+  videojuegos-network:
+    driver: bridge
+
